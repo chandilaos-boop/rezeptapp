@@ -1,6 +1,6 @@
 {
-  "name": "Rezepte – Dein Obsidian-Kochbuch",
-  "short_name": "Rezepte",
+  "name": "Rezept-App",
+  "short_name": "Rezept-App",
   "description": "Deine Rezepte aus Obsidian: Portions-Skalierung, Kalorien- & Gewichtsberechnung, Timer und Kochmodus ohne Ruhezustand.",
   "start_url": "./index.html",
   "display": "standalone",

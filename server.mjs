@@ -304,7 +304,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   const host = os.hostname().replace(/\.local$/i, '');
-  console.log(`\nRezepte-App läuft lokal auf:      http://localhost:${PORT}`);
+  console.log(`\nRezept-App läuft lokal auf:       http://localhost:${PORT}`);
   console.log(`iPhone / iPad (Bonjour im WLAN):  http://${host}.local:${PORT}`);
   const lans = getLanAddresses();
   for (const item of lans) {

@@ -380,8 +380,8 @@ function renderIPhoneApp(recipe) {
       <div class="iphone-shell">
         <header class="ios-navbar">
           <div class="brand">
-            <img src="./icons/icon.svg" alt="Rezepte" class="brand-icon" style="width:28px;height:28px;" />
-            <span class="brand-name" style="font-size:1.12rem;">Rezepte</span>
+            <img src="./icons/icon.svg" alt="Rezept-App" class="brand-icon" style="width:28px;height:28px;" />
+            <span class="brand-name" style="font-size:1.12rem;">Rezept-App</span>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
             <button class="btn btn-sm btn-secondary" data-action="open-import">${icons.link(14)}</button>
@@ -644,9 +644,9 @@ function renderSidebar() {
     <aside class="sidebar" aria-label="Rezeptliste und Navigation">
       <div class="sidebar-header">
         <div class="brand">
-          <img src="./icons/icon.svg" alt="Rezepte" class="brand-icon" />
+          <img src="./icons/icon.svg" alt="Rezept-App" class="brand-icon" />
           <div>
-            <div class="brand-name">Rezepte</div>
+            <div class="brand-name">Rezept-App</div>
             <div class="brand-sub">Obsidian Kochbuch</div>
           </div>
         </div>

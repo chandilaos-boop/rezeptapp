@@ -1,4 +1,4 @@
-# Rezepte
+# Rezept-App
 
 Eine eigenständige **Rezept-App (PWA)** für **iPhone, iPad und Mac**, die deine Rezepte als **Obsidian-kompatible Markdown-Dateien** speichert, Portionsgrößen dynamisch skaliert, Kalorien & Nährwerte automatisch nach Gewicht berechnet und beim Kochen den Ruhezustand des Geräts verhindert.
 

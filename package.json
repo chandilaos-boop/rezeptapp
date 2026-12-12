@@ -1,7 +1,7 @@
 {
-  "name": "rezepte-app",
+  "name": "rezept-app",
   "version": "1.0.0",
-  "description": "Rezept-PWA mit Obsidian-Markdown-Sync, Portions-Skalierung, Kalorienberechnung und Wake-Lock-Kochmodus.",
+  "description": "Rezept-App (PWA) mit Obsidian-Markdown-Sync, Portions-Skalierung, Kalorienberechnung und Wake-Lock-Kochmodus.",
   "type": "module",
   "scripts": {
     "dev": "node server.mjs",
