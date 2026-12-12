@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Konvertiert bestehende Obsidian-Rezeptnotizen sicher in das saubere PaprikaNote-Markdown-Format.
+ * Konvertiert bestehende Obsidian-Rezeptnotizen sicher in das saubere Markdown-Format der Rezept-App.
  *
  * Verwendung:
  *   npm run format-vault              (Dry-Run: zeigt Vorschau, ändert KEINE Dateien)
@@ -64,7 +64,7 @@ async function main() {
   console.log(`Gefundene .md Dateien: ${allFiles.length}\n`);
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const backupDir = path.join(targetDir, `_backup_paprikanote_${stamp}`);
+  const backupDir = path.join(targetDir, `_backup_rezepte_${stamp}`);
   let converted = 0;
   let skipped = 0;
 

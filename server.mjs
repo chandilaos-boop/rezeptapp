@@ -133,13 +133,22 @@ async function findAssetInVault(fileParam) {
 
 function getLanAddresses() {
   const nets = os.networkInterfaces();
-  const ips = [];
-  for (const list of Object.values(nets)) {
+  const preferred = [];
+  const fallback = [];
+  for (const [iface, list] of Object.entries(nets)) {
+    // Skip virtual/VPN/bridge/docker interfaces that iPad/iPhone cannot reach
+    if (/^(lo|utun|tun|tap|bridge|docker|veth|awdl|llw|anpi)/i.test(iface)) continue;
     for (const net of list || []) {
-      if (net.family === 'IPv4' && !net.internal) ips.push(net.address);
+      if (net.family !== 'IPv4' || net.internal) continue;
+      if (net.address.startsWith('169.254.') || net.address.startsWith('198.18.')) continue;
+      if (/^(en0|en1|wlan0|wlp)/i.test(iface)) {
+        preferred.push({ iface, address: net.address });
+      } else {
+        fallback.push({ iface, address: net.address });
+      }
     }
   }
-  return ips;
+  return [...preferred, ...fallback];
 }
 
 function sendJson(res, status, obj) {
@@ -244,7 +253,7 @@ const server = http.createServer(async (req, res) => {
         const upstream = await fetch(target, {
           signal: controller.signal,
           headers: {
-            'User-Agent': 'PaprikaNote/1.0 (+https://github.com/chandilaos-boop/rezeptapp)',
+            'User-Agent': 'RezepteApp/1.0 (+https://github.com/chandilaos-boop/rezeptapp)',
             Accept: 'text/html,application/xhtml+xml'
           }
         });
@@ -294,10 +303,12 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`\nPaprikaNote läuft lokal auf: http://localhost:${PORT}`);
+  const host = os.hostname().replace(/\.local$/i, '');
+  console.log(`\nRezepte-App läuft lokal auf:      http://localhost:${PORT}`);
+  console.log(`iPhone / iPad (Bonjour im WLAN):  http://${host}.local:${PORT}`);
   const lans = getLanAddresses();
-  if (lans.length) {
-    console.log(`Auf iPhone / iPad im WLAN öffnen: http://${lans[0]}:${PORT}`);
+  for (const item of lans) {
+    console.log(`iPhone / iPad (IP via ${item.iface}):      http://${item.address}:${PORT}`);
   }
   if (OBSIDIAN_DIR) {
     console.log(`Obsidian iCloud-Ordner verbunden: ${OBSIDIAN_DIR}\n`);

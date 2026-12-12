@@ -1,8 +1,8 @@
 import { isNonRecipeNote, parseObsidianRecipe, serializeObsidianRecipe, slugify } from './markdown.js';
 import { SAMPLE_RECIPES_MD } from '../data/sampleRecipes.js';
 
-const RECIPES_STORAGE_KEY = 'paprikanote_recipes_v1';
-const IDB_NAME = 'paprikanote_vault_db';
+const RECIPES_STORAGE_KEY = 'rezepte_recipes_v1';
+const IDB_NAME = 'rezepte_vault_db';
 const IDB_STORE = 'handles';
 const VAULT_HANDLE_KEY = 'obsidian_vault_dir';
 
@@ -155,7 +155,7 @@ async function readMarkdownFilesFromDirectory(dirHandle, depth = 0) {
 
 export async function connectObsidianVault(existingHandle = null) {
   if (!supportsFileSystemAccess()) {
-    throw new Error('Dein Browser unterstützt keinen direkten Ordnerzugriff. Starte PaprikaNote auf dem Mac mit npm run dev für Live-Sync auf iPhone & iPad.');
+    throw new Error('Dein Browser unterstützt keinen direkten Ordnerzugriff. Starte die Rezept-App auf dem Mac mit npm run dev für Live-Sync auf iPhone & iPad.');
   }
 
   const handle = existingHandle || (await window.showDirectoryPicker({ mode: 'readwrite' }));

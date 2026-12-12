@@ -1,7 +1,7 @@
 {
-  "name": "paprikanote",
+  "name": "rezepte-app",
   "version": "1.0.0",
-  "description": "Paprika-inspirierte Rezept-PWA mit Obsidian-Markdown-Sync, Portions-Skalierung, Kalorienberechnung und Wake-Lock-Kochmodus.",
+  "description": "Rezept-PWA mit Obsidian-Markdown-Sync, Portions-Skalierung, Kalorienberechnung und Wake-Lock-Kochmodus.",
   "type": "module",
   "scripts": {
     "dev": "node server.mjs",

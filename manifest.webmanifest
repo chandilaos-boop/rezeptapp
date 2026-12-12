@@ -1,12 +1,12 @@
 {
-  "name": "PaprikaNote – Rezept- & Kochbuch-App",
-  "short_name": "PaprikaNote",
-  "description": "Deine Rezepte aus Obsidian im Paprika-Stil: Portions-Skalierung, Kalorien- & Nährwertberechnung, Timer und Kochmodus ohne Ruhezustand.",
+  "name": "Rezepte – Dein Obsidian-Kochbuch",
+  "short_name": "Rezepte",
+  "description": "Deine Rezepte aus Obsidian: Portions-Skalierung, Kalorien- & Gewichtsberechnung, Timer und Kochmodus ohne Ruhezustand.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#FAF7F2",
-  "theme_color": "#C84B31",
+  "background_color": "#FAF8F4",
+  "theme_color": "#B8432A",
   "lang": "de",
   "categories": ["food", "lifestyle", "utilities"],
   "icons": [

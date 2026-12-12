@@ -1,7 +1,7 @@
 import { BUILTIN_NUTRITION_DB } from '../data/nutritionDb.js';
 import { parseIngredientLine, scaleIngredient } from './scaling.js';
 
-const CUSTOM_DB_KEY = 'paprikanote_custom_nutrition_v1';
+const CUSTOM_DB_KEY = 'rezepte_custom_nutrition_v1';
 
 /**
  * Standard-Gewichtsumrechnung (in Gramm) für typische Küchenmaße.

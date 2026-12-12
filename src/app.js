@@ -31,7 +31,7 @@ const appEl = document.getElementById('app');
 const mdFileInput = document.getElementById('md-file-input');
 const mdFolderInput = document.getElementById('md-folder-input');
 
-const DEVICE_PREF_KEY = 'paprikanote_device_pref_v1';
+const DEVICE_PREF_KEY = 'rezepte_device_pref_v1';
 
 function detectDevice() {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
@@ -380,8 +380,8 @@ function renderIPhoneApp(recipe) {
       <div class="iphone-shell">
         <header class="ios-navbar">
           <div class="brand">
-            <img src="./icons/icon.svg" alt="PaprikaNote" class="brand-icon" style="width:28px;height:28px;" />
-            <span class="brand-name" style="font-size:1.12rem;">PaprikaNote</span>
+            <img src="./icons/icon.svg" alt="Rezepte" class="brand-icon" style="width:28px;height:28px;" />
+            <span class="brand-name" style="font-size:1.12rem;">Rezepte</span>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
             <button class="btn btn-sm btn-secondary" data-action="open-import">${icons.link(14)}</button>
@@ -488,7 +488,7 @@ function renderIPhoneApp(recipe) {
           <div class="ios-stand-card">
             <div class="ios-stand-progress">
               <span>Schritt ${activeStep + 1} von ${totalSteps}</span>
-              <span style="color:var(--paprika);">${Math.round(((activeStep + 1) / totalSteps) * 100)}%</span>
+              <span style="color:var(--accent);">${Math.round(((activeStep + 1) / totalSteps) * 100)}%</span>
             </div>
             <div class="ios-stand-text">${renderStepWithTimers(stepText, activeStep)}</div>
             <div class="ios-stand-nav">
@@ -644,9 +644,9 @@ function renderSidebar() {
     <aside class="sidebar" aria-label="Rezeptliste und Navigation">
       <div class="sidebar-header">
         <div class="brand">
-          <img src="./icons/icon.svg" alt="PaprikaNote" class="brand-icon" />
+          <img src="./icons/icon.svg" alt="Rezepte" class="brand-icon" />
           <div>
-            <div class="brand-name">PaprikaNote</div>
+            <div class="brand-name">Rezepte</div>
             <div class="brand-sub">Obsidian Kochbuch</div>
           </div>
         </div>
@@ -811,7 +811,7 @@ function renderRecipeDetail(recipe) {
 
           <div class="hero-toolbar">
             <button class="btn btn-primary" data-action="toggle-cook-mode">${icons.chef(15)} Kochmodus</button>
-            <button class="btn btn-secondary" data-action="toggle-favorite" style="${recipe.favorite ? 'color:var(--paprika);border-color:var(--paprika-border);background:var(--paprika-soft);' : ''}">
+            <button class="btn btn-secondary" data-action="toggle-favorite" style="${recipe.favorite ? 'color:var(--accent);border-color:var(--accent-border);background:var(--accent-soft);' : ''}">
               ${icons.heart(14, recipe.favorite)} ${recipe.favorite ? 'Favorit' : 'Merken'}
             </button>
             <button class="btn btn-secondary" data-action="open-editor-current">${icons.edit(14)} Bearbeiten</button>

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PaprikaNote – Refined Editorial & Native iOS/iPadOS Culinary Design System
+   Rezepte – Refined Editorial & Native iOS/iPadOS Culinary Design System
    ========================================================================== */
 
 :root {
@@ -16,10 +16,10 @@
   --ink-secondary: #5C554F;
   --ink-muted: #8A8178;
 
-  --paprika: #B8432A;
-  --paprika-hover: #9C3620;
-  --paprika-soft: #F9ECE8;
-  --paprika-border: #EBC8BE;
+  --accent: #B8432A;
+  --accent-hover: #9C3620;
+  --accent-soft: #F9ECE8;
+  --accent-border: #EBC8BE;
 
   --sage: #386649;
   --sage-soft: #EAF2EC;
@@ -78,7 +78,7 @@ button {
 }
 
 a {
-  color: var(--paprika);
+  color: var(--accent);
   text-decoration: none;
 }
 a:hover {
@@ -287,7 +287,7 @@ a:hover {
 }
 
 .search-box input:focus {
-  border-color: var(--paprika);
+  border-color: var(--accent);
 }
 
 .vault-card {
@@ -435,7 +435,7 @@ a:hover {
   font-variant-numeric: tabular-nums;
 }
 .kcal-mini {
-  color: var(--paprika);
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -461,11 +461,11 @@ a:hover {
   border-radius: 7px;
 }
 .btn-primary {
-  background: var(--paprika);
+  background: var(--accent);
   color: #FFFFFF;
 }
 .btn-primary:hover {
-  background: var(--paprika-hover);
+  background: var(--accent-hover);
 }
 .btn-secondary {
   background: var(--bg-surface);
@@ -750,8 +750,8 @@ a:hover {
   justify-content: center;
 }
 .step-btn:hover {
-  border-color: var(--paprika);
-  color: var(--paprika);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .servings-readout {
@@ -801,7 +801,7 @@ a:hover {
   font-family: var(--font-serif);
   font-size: 1.7rem;
   font-weight: 700;
-  color: var(--paprika);
+  color: var(--accent);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -881,7 +881,7 @@ a:hover {
 }
 
 /* ==========================================================================
-   Paprika Split-Pane: Ingredients & Directions
+   Split-Pane: Ingredients & Directions
    ========================================================================== */
 
 .recipe-split {
@@ -934,7 +934,7 @@ a:hover {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--paprika);
+  color: var(--accent);
   margin: 12px 0 4px;
 }
 
@@ -974,7 +974,7 @@ a:hover {
 
 .ing-qty {
   font-weight: 700;
-  color: var(--paprika);
+  color: var(--accent);
   font-variant-numeric: tabular-nums;
   margin-right: 4px;
 }
@@ -999,8 +999,8 @@ a:hover {
   cursor: pointer;
 }
 .step-item.active-step {
-  background: var(--paprika-soft);
-  border-color: var(--paprika-border);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
 }
 .step-item.done-step {
   opacity: 0.48;
@@ -1020,8 +1020,8 @@ a:hover {
   flex-shrink: 0;
 }
 .step-item.active-step .step-num {
-  background: var(--paprika);
-  border-color: var(--paprika);
+  background: var(--accent);
+  border-color: var(--accent);
   color: #FFFFFF;
 }
 .step-item.done-step .step-num {
@@ -1119,7 +1119,7 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: var(--paprika);
+  color: var(--accent);
   font-weight: 600;
   font-size: 0.92rem;
   padding: 4px 2px;
@@ -1281,7 +1281,7 @@ a:hover {
   border-radius: 8px;
 }
 .ios-tab-btn.active {
-  color: var(--paprika);
+  color: var(--accent);
 }
 
 /* ==========================================================================
@@ -1312,7 +1312,7 @@ a:hover {
   gap: 10px;
 }
 .timer-card.finished {
-  background: var(--paprika);
+  background: var(--accent);
 }
 
 .timer-info { min-width: 0; }
@@ -1421,7 +1421,7 @@ a:hover {
 }
 .form-field input:focus,
 .form-field textarea:focus {
-  border-color: var(--paprika);
+  border-color: var(--accent);
 }
 .form-field textarea {
   resize: vertical;
