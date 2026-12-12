@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PaprikaNote – Deine Obsidian-Rezept-App mit Kalorienrechner &amp; Kochmodus</title>
+  <meta name="description" content="Rezept-App im Paprika-Stil mit Obsidian-Markdown-Synchronisation, dynamischer Portions-Skalierung, automatischer Kalorienberechnung nach Gewicht und Kochmodus ohne Ruhezustand." />
+  <meta name="theme-color" content="#C84B31" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PaprikaNote" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- App wird dynamisch über src/app.js gerendert -->
+    <noscript>
+      <div style="padding:2rem;text-align:center;font-family:sans-serif;">
+        Bitte aktiviere JavaScript, um PaprikaNote zu verwenden.
+      </div>
+    </noscript>
+  </div>
+
+  <!-- Versteckte Datei-Inputs für Obsidian Markdown Import (Fallback für Safari/Mobile) -->
+  <input id="md-file-input" type="file" accept=".md,.markdown,text/markdown" multiple hidden />
+  <input id="md-folder-input" type="file" webkitdirectory directory multiple hidden />
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

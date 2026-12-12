@@ -1,0 +1,1490 @@
+/* ==========================================================================
+   PaprikaNote – Refined Editorial & Native iOS/iPadOS Culinary Design System
+   ========================================================================== */
+
+:root {
+  --bg-canvas: #FAF8F4;
+  --bg-sidebar: #F2EFE9;
+  --bg-surface: #FFFFFF;
+  --bg-surface-alt: #F6F3ED;
+  --bg-hover: #ECE7DF;
+
+  --border-subtle: #E5E0D8;
+  --border-strong: #D2CBC0;
+
+  --ink-primary: #1C1917;
+  --ink-secondary: #5C554F;
+  --ink-muted: #8A8178;
+
+  --paprika: #B8432A;
+  --paprika-hover: #9C3620;
+  --paprika-soft: #F9ECE8;
+  --paprika-border: #EBC8BE;
+
+  --sage: #386649;
+  --sage-soft: #EAF2EC;
+  --sage-border: #C3DBC9;
+
+  --amber: #B8741E;
+  --amber-soft: #FBF1E1;
+
+  --danger: #B33126;
+  --danger-soft: #FBE9E7;
+
+  --font-serif: 'Fraunces', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Plus Jakarta Sans', 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.04);
+  --shadow-md: 0 4px 16px rgba(28, 25, 23, 0.06);
+  --shadow-lg: 0 16px 40px rgba(28, 25, 23, 0.14);
+
+  --sidebar-width: 300px;
+  --topbar-height: 58px;
+  --transition: 160ms ease;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  height: 100%;
+}
+
+button, input, textarea, select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+a {
+  color: var(--paprika);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   Device Switcher Bar (Segmented Control)
+   ========================================================================== */
+
+.device-segmented {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-hover);
+  padding: 3px;
+  border-radius: 10px;
+  gap: 2px;
+}
+
+.device-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+
+.device-seg-btn:hover {
+  color: var(--ink-primary);
+}
+
+.device-seg-btn.active {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.1);
+}
+
+/* ==========================================================================
+   Desktop & iPad Layout Shell
+   ========================================================================== */
+
+.app-shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) 1fr;
+  min-height: 100vh;
+}
+
+.app-shell.cook-mode {
+  grid-template-columns: 1fr;
+  background: var(--bg-canvas);
+}
+
+/* Manual Device Simulation Framing (when user picks iPhone or iPad on a wide screen) */
+.device-stage-outer {
+  min-height: 100vh;
+  background: #E8E3DA;
+  padding: 18px 16px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.device-stage-bar {
+  width: 100%;
+  max-width: 1060px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.device-stage-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.device-frame-iphone {
+  width: 100%;
+  max-width: 414px;
+  height: min(820px, calc(100vh - 96px));
+  background: var(--bg-canvas);
+  border-radius: 34px;
+  border: 6px solid #23201E;
+  box-shadow: 0 24px 60px rgba(28, 25, 23, 0.22);
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.device-frame-ipad {
+  width: 100%;
+  max-width: 1024px;
+  min-height: calc(100vh - 96px);
+  background: var(--bg-canvas);
+  border-radius: 24px;
+  border: 6px solid #23201E;
+  box-shadow: 0 24px 60px rgba(28, 25, 23, 0.2);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 270px 1fr;
+  position: relative;
+}
+
+.device-frame-ipad.cook-mode {
+  grid-template-columns: 1fr;
+}
+
+/* ==========================================================================
+   Sidebar (Desktop & iPad Master List)
+   ========================================================================== */
+
+.sidebar {
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+  z-index: 30;
+}
+
+.device-frame-ipad .sidebar {
+  height: auto;
+  min-height: 100%;
+  position: relative;
+}
+
+.sidebar-header {
+  padding: 16px 16px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.brand-sub {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.sidebar-actions {
+  padding: 0 16px 10px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px;
+}
+
+.sidebar-search {
+  padding: 0 16px 10px;
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-box svg {
+  position: absolute;
+  left: 10px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 8px 11px 8px 34px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  font-size: 0.86rem;
+  outline: none;
+}
+
+.search-box input:focus {
+  border-color: var(--paprika);
+}
+
+.vault-card {
+  margin: 0 16px 10px;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.vault-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.vault-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.vault-status span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+  flex-shrink: 0;
+}
+.status-dot.connected {
+  background: var(--sage);
+}
+
+.vault-buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.category-strip {
+  padding: 0 16px 10px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.category-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.cat-chip {
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 0.77rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border-subtle);
+  transition: all var(--transition);
+}
+.cat-chip.active {
+  background: var(--ink-primary);
+  color: #FFFFFF;
+  border-color: var(--ink-primary);
+}
+
+.recipe-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 2px 10px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.recipe-list-item {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 11px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 10px;
+  text-align: left;
+  transition: background var(--transition);
+  border: 1px solid transparent;
+}
+.recipe-list-item:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+.recipe-list-item.active {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+
+.recipe-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+.recipe-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.recipe-list-meta {
+  min-width: 0;
+}
+.recipe-list-title {
+  font-weight: 600;
+  font-size: 0.89rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+.recipe-list-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.kcal-mini {
+  color: var(--paprika);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 0.84rem;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.btn-sm {
+  padding: 5px 9px;
+  font-size: 0.77rem;
+  border-radius: 7px;
+}
+.btn-primary {
+  background: var(--paprika);
+  color: #FFFFFF;
+}
+.btn-primary:hover {
+  background: var(--paprika-hover);
+}
+.btn-secondary {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-subtle);
+}
+.btn-secondary:hover {
+  background: var(--bg-surface-alt);
+  border-color: var(--border-strong);
+}
+.btn-ghost {
+  color: var(--ink-secondary);
+}
+.btn-ghost:hover {
+  background: var(--bg-hover);
+  color: var(--ink-primary);
+}
+.btn-sage {
+  background: var(--sage);
+  color: #FFFFFF;
+}
+.btn-sage:hover {
+  background: #2C553B;
+}
+.btn-danger-ghost {
+  color: var(--danger);
+}
+.btn-danger-ghost:hover {
+  background: var(--danger-soft);
+}
+.btn-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 8px;
+}
+
+/* ==========================================================================
+   Main Content & Topbar (Desktop & iPad)
+   ========================================================================== */
+
+.main-area {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topbar {
+  height: var(--topbar-height);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(250, 248, 244, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-subtle);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.topbar-left, .topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wakelock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  transition: all var(--transition);
+}
+.wakelock-pill.active {
+  background: var(--sage-soft);
+  border-color: var(--sage-border);
+  color: var(--sage);
+}
+
+/* ==========================================================================
+   Recipe Detail View (Desktop & iPad)
+   ========================================================================== */
+
+.recipe-container {
+  max-width: 1060px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 26px 130px;
+}
+
+.device-frame-ipad .recipe-container {
+  padding: 18px 20px 110px;
+}
+
+.recipe-hero {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.device-frame-ipad .recipe-hero {
+  grid-template-columns: 1fr;
+}
+
+.recipe-hero.no-image {
+  grid-template-columns: 1fr;
+}
+
+.recipe-hero-media {
+  position: relative;
+  min-height: 270px;
+  max-height: 360px;
+  background: var(--bg-hover);
+  overflow: hidden;
+}
+
+.device-frame-ipad .recipe-hero-media {
+  min-height: 210px;
+  max-height: 240px;
+}
+
+.recipe-hero-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.recipe-hero-body {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.recipe-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.tag-pill {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  background: var(--bg-surface-alt);
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+
+.recipe-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.55rem, 2.3vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin: 6px 0 0;
+}
+
+.recipe-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.recipe-rating button {
+  padding: 2px;
+  color: var(--border-strong);
+}
+.recipe-rating button.filled {
+  color: var(--amber);
+}
+
+.recipe-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 11px 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.meta-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.meta-value {
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+
+/* ==========================================================================
+   Portion Scaler & Nutrition Strip
+   ========================================================================== */
+
+.controls-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.device-frame-ipad .controls-grid {
+  grid-template-columns: 1fr;
+}
+
+.scaler-card, .nutrition-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 15px 18px;
+}
+
+.scaler-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+.card-kicker {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  color: var(--ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.scaler-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt);
+  font-size: 1.1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.step-btn:hover {
+  border-color: var(--paprika);
+  color: var(--paprika);
+}
+
+.servings-readout {
+  min-width: 94px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.96rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.multiplier-row {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.mult-btn {
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: var(--bg-surface-alt);
+  color: var(--ink-secondary);
+}
+.mult-btn.active {
+  background: var(--ink-primary);
+  color: #FFFFFF;
+}
+
+.nutrition-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.nutrition-primary {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.kcal-big {
+  font-family: var(--font-serif);
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: var(--paprika);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.kcal-unit {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-left: 3px;
+}
+
+.nutrition-secondary-stats {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.81rem;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.macro-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.macro-pill {
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--bg-surface-alt);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.nutrition-breakdown {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  overflow-x: auto;
+}
+
+.nutrition-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.nutrition-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink-muted);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.nutrition-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--bg-surface-alt);
+}
+.nutrition-table td.num, .nutrition-table th.num {
+  text-align: right;
+  white-space: nowrap;
+}
+.nutrition-table td:nth-child(2) {
+  white-space: nowrap;
+}
+
+.unmatched-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Paprika Split-Pane: Ingredients & Directions
+   ========================================================================== */
+
+.recipe-split {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.device-frame-ipad .recipe-split {
+  grid-template-columns: 260px 1fr;
+  gap: 16px;
+}
+
+.panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.panel-title {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.ingredient-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ingredient-group {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--paprika);
+  margin: 12px 0 4px;
+}
+
+.ingredient-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.ingredient-item:hover {
+  background: var(--bg-surface-alt);
+}
+.ingredient-item.checked {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.check-circle {
+  width: 19px;
+  height: 19px;
+  border-radius: 5px;
+  border: 1.6px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #FFFFFF;
+}
+.ingredient-item.checked .check-circle {
+  background: var(--sage);
+  border-color: var(--sage);
+}
+
+.ing-qty {
+  font-weight: 700;
+  color: var(--paprika);
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
+}
+
+.step-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.step-item {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--bg-surface-alt);
+  cursor: pointer;
+}
+.step-item.active-step {
+  background: var(--paprika-soft);
+  border-color: var(--paprika-border);
+}
+.step-item.done-step {
+  opacity: 0.48;
+}
+
+.step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.82rem;
+  flex-shrink: 0;
+}
+.step-item.active-step .step-num {
+  background: var(--paprika);
+  border-color: var(--paprika);
+  color: #FFFFFF;
+}
+.step-item.done-step .step-num {
+  background: var(--sage);
+  border-color: var(--sage);
+  color: #FFFFFF;
+}
+
+.step-text {
+  line-height: 1.65;
+}
+
+.app-shell.cook-mode .step-text,
+.device-frame-ipad.cook-mode .step-text {
+  font-size: 1.12rem;
+  line-height: 1.7;
+}
+
+.inline-timer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  margin: 0 2px;
+  border-radius: var(--radius-pill);
+  background: var(--amber-soft);
+  color: #8C5512;
+  border: 1px solid #E8CEA3;
+  font-weight: 600;
+  font-size: 0.88em;
+}
+.inline-timer-chip:hover {
+  background: var(--amber);
+  color: #FFFFFF;
+  border-color: var(--amber);
+}
+
+.recipe-footer-panels {
+  margin-top: 20px;
+  display: grid;
+  gap: 16px;
+}
+
+.notes-text {
+  white-space: pre-wrap;
+  color: var(--ink-secondary);
+  margin: 0;
+}
+
+.md-preview {
+  background: #1C1917;
+  color: #F2EFE9;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  padding: 14px 16px;
+  border-radius: 10px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  margin: 0;
+}
+
+/* ==========================================================================
+   Dedicated iPhone Kitchen Layout (Native iOS Navigation + Bottom Tab Bar)
+   ========================================================================== */
+
+.iphone-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--bg-canvas);
+  width: 100%;
+}
+
+.device-frame-iphone .iphone-shell {
+  min-height: 100%;
+  flex: 1;
+}
+
+.ios-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(250, 248, 244, 0.94);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ios-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--paprika);
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding: 4px 2px;
+}
+
+.ios-nav-title {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ios-list-view {
+  padding: 14px 14px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ios-recipe-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  overflow: hidden;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+}
+
+.ios-recipe-card-img {
+  width: 100%;
+  height: 168px;
+  object-fit: cover;
+  display: block;
+  background: var(--bg-hover);
+}
+
+.ios-recipe-card-body {
+  padding: 12px 14px;
+}
+
+.ios-recipe-card-title {
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.ios-recipe-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ios-detail-hero {
+  position: relative;
+  width: 100%;
+  height: 220px;
+  background: var(--bg-hover);
+}
+.ios-detail-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ios-detail-header {
+  padding: 14px 16px 12px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ios-detail-title {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 8px;
+}
+
+.ios-detail-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ios-tab-content {
+  flex: 1;
+  padding: 14px 16px 90px;
+}
+
+/* iPhone Kitchen Stand Step-by-Step Focus Card */
+.ios-stand-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ios-stand-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.ios-stand-text {
+  font-size: 1.18rem;
+  line-height: 1.65;
+  color: var(--ink-primary);
+}
+
+.ios-stand-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.ios-tabbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 25;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+
+.ios-tab-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  border-radius: 8px;
+}
+.ios-tab-btn.active {
+  color: var(--paprika);
+}
+
+/* ==========================================================================
+   Floating Timer Dock, Modals & Toast
+   ========================================================================== */
+
+.timer-dock {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 290px;
+  width: calc(100vw - 36px);
+}
+
+.timer-card {
+  background: #1C1917;
+  color: #FAF8F4;
+  border-radius: 12px;
+  padding: 11px 14px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.timer-card.finished {
+  background: var(--paprika);
+}
+
+.timer-info { min-width: 0; }
+.timer-label {
+  font-size: 0.72rem;
+  opacity: 0.8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.timer-clock {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.timer-controls { display: flex; gap: 4px; }
+.timer-ctrl-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(28, 25, 23, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 80;
+}
+
+.modal-dialog {
+  background: var(--bg-surface);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  max-width: 680px;
+  width: 100%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+
+.modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-title {
+  font-family: var(--font-serif);
+  font-size: 1.22rem;
+  font-weight: 700;
+  margin: 0;
+}
+.modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.modal-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  background: var(--bg-surface-alt);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.form-field.full { grid-column: 1 / -1; }
+.form-field label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+.form-field input,
+.form-field textarea {
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  outline: none;
+}
+.form-field input:focus,
+.form-field textarea:focus {
+  border-color: var(--paprika);
+}
+.form-field textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.photo-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.photo-preview-thumb {
+  width: 68px;
+  height: 52px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-subtle);
+}
+
+.off-results { display: flex; flex-direction: column; gap: 8px; }
+.off-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-surface-alt);
+}
+.off-item-name { font-weight: 600; font-size: 0.86rem; }
+.off-item-macros { font-size: 0.75rem; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  background: #1C1917;
+  color: #FAF8F4;
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  font-size: 0.83rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  z-index: 100;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 56px 20px;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 1024px) {
+  .recipe-hero { grid-template-columns: 1fr; }
+  .controls-grid { grid-template-columns: 1fr; }
+  .recipe-split { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .device-stage-outer { padding: 0; background: var(--bg-canvas); }
+  .device-frame-iphone { border: none; border-radius: 0; box-shadow: none; max-width: none; }
+}
