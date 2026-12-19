@@ -9,6 +9,10 @@ import {
   saveRecipeToGitHub,
   deleteRecipeFromGitHub
 } from '../src/lib/githubSync.js';
+import {
+  fetchTodoistProjects,
+  sendIngredientsToTodoist
+} from '../src/lib/todoist.js';
 import { parseIngredientLine, scaleIngredient } from '../src/lib/scaling.js';
 import { calculateRecipeNutrition } from '../src/lib/nutrition.js';
 import { tokenizeStepTimers, formatTimerSeconds } from '../src/lib/timers.js';
@@ -209,5 +213,40 @@ servings: 4
   const deleted = await deleteRecipeFromGitHub(cfg, recipes[0], mockFetch);
   assert.equal(deleted, true);
 });
+
+test('Todoist API v1: list projects and send scaled ingredients as tasks', async () => {
+  const sent = [];
+  const mockFetch = async (url, opts = {}) => {
+    if (url.endsWith('/projects')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ results: [{ id: 'p1', name: 'Einkauf' }, { id: 'p2', name: 'Inbox' }] })
+      };
+    }
+    if (url.endsWith('/tasks') && opts.method === 'POST') {
+      sent.push(JSON.parse(opts.body));
+      return { ok: true, status: 200, json: async () => ({ id: `t-${sent.length}` }) };
+    }
+    return { ok: false, status: 404 };
+  };
+
+  const projects = await fetchTodoistProjects('tok_test', mockFetch);
+  assert.equal(projects.length, 2);
+  assert.equal(projects[0].name, 'Einkauf');
+
+  const res = await sendIngredientsToTodoist(
+    { token: 'tok_test', projectId: 'p1', projectName: 'Einkauf' },
+    ['400 g Spaghetti', '2 EL Olivenöl'],
+    'Spaghetti Bolognese',
+    mockFetch
+  );
+  assert.equal(res.created, 2);
+  assert.equal(res.failed, 0);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[0].project_id, 'p1');
+  assert.equal(sent[0].description, 'Rezept: Spaghetti Bolognese');
+});
+
 
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rezepte-v4';
+const CACHE_NAME = 'rezepte-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const ASSETS = [
   './src/lib/nutrition.js',
   './src/lib/storage.js',
   './src/lib/githubSync.js',
+  './src/lib/todoist.js',
   './src/lib/wakelock.js',
   './src/lib/timers.js',
   './src/lib/importer.js',

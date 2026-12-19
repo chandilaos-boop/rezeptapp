@@ -30,6 +30,13 @@ import {
 import { wakeLockManager } from './lib/wakelock.js';
 import { tokenizeStepTimers, formatTimerSeconds, timerManager } from './lib/timers.js';
 import { importRecipeFromUrl, importRecipeFromText } from './lib/importer.js';
+import {
+  getTodoistConfig,
+  saveTodoistConfig,
+  clearTodoistConfig,
+  fetchTodoistProjects,
+  sendIngredientsToTodoist
+} from './lib/todoist.js';
 
 const appEl = document.getElementById('app');
 const mdFileInput = document.getElementById('md-file-input');
@@ -88,6 +95,9 @@ const state = {
   savedVaultHandle: null,
   githubSyncLoading: false,
   githubSyncError: '',
+  todoistProjects: [],
+  todoistLoading: false,
+  todoistError: '',
   showNutritionBreakdown: false,
   showMarkdownPreview: false,
   modal: null,
@@ -500,7 +510,10 @@ function renderIPhoneApp(recipe) {
         <section class="panel" style="padding:16px;">
           <div class="panel-header" style="margin-bottom:10px;">
             <h2 class="panel-title" style="font-size:1.1rem;">Zutaten</h2>
-            <button class="btn btn-sm btn-ghost" data-action="clear-checked-ingredients">Zurücksetzen</button>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button class="btn btn-sm btn-secondary" data-action="open-todoist-modal">An Todoist</button>
+              <button class="btn btn-sm btn-ghost" data-action="clear-checked-ingredients">Zurücksetzen</button>
+            </div>
           </div>
           <ul class="ingredient-list">${renderIngredientsListHtml(recipe, factor)}</ul>
         </section>
@@ -876,7 +889,10 @@ function renderRecipeDetail(recipe) {
         <section class="panel">
           <div class="panel-header">
             <h2 class="panel-title">Zutaten</h2>
-            <button class="btn btn-sm btn-ghost" data-action="clear-checked-ingredients">Zurücksetzen</button>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button class="btn btn-sm btn-secondary" data-action="open-todoist-modal">An Todoist</button>
+              <button class="btn btn-sm btn-ghost" data-action="clear-checked-ingredients">Zurücksetzen</button>
+            </div>
           </div>
           <ul class="ingredient-list">${renderIngredientsListHtml(recipe, factor)}</ul>
         </section>
@@ -1239,6 +1255,107 @@ function renderModal() {
               <button type="button" class="btn btn-secondary" data-action="close-modal">Abbrechen</button>
               <button type="submit" class="btn btn-primary" ${state.githubSyncLoading ? 'disabled' : ''}>
                 ${state.githubSyncLoading ? 'Verbinde…' : 'Verbinden & Laden'}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    `;
+  }
+
+  if (state.modal.type === 'todoist') {
+    const recipe = getSelectedRecipe();
+    const saved = getTodoistConfig() || { token: '', projectId: '', projectName: '' };
+    const baseServings = Number(recipe?.servings) || 4;
+    const currentServings = recipe ? getCurrentServings(recipe) : 4;
+    const factor = currentServings / baseServings;
+    const items = (recipe?.ingredients || [])
+      .map((rawLine, idx) => {
+        const parsed = parseIngredientLine(rawLine);
+        if (parsed.isGroup) return null;
+        const scaled = scaleIngredient(parsed, factor);
+        const qtyPart = [scaled.displayAmount, scaled.unit].filter(Boolean).join(' ');
+        const label = [qtyPart, scaled.name].filter(Boolean).join(' ').trim();
+        if (!label) return null;
+        const alreadyHave = state.checkedIngredients.has(`${recipe.id}::${idx}`);
+        return { idx, label, selectedByDefault: !alreadyHave };
+      })
+      .filter(Boolean);
+
+    const projectOptions = state.todoistProjects.length
+      ? state.todoistProjects
+      : saved.projectId && saved.projectName
+        ? [{ id: saved.projectId, name: saved.projectName }]
+        : [];
+
+    return `
+      <div class="modal-backdrop" data-action="close-modal-backdrop">
+        <form class="modal-dialog" id="todoist-send-form">
+          <div class="modal-header">
+            <h2 class="modal-title">Einkaufsliste → Todoist</h2>
+            <button type="button" class="btn btn-icon btn-ghost" data-action="close-modal">${icons.close(18)}</button>
+          </div>
+          <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="form-group">
+              <label class="form-label">Todoist API-Token</label>
+              <div style="display:flex;gap:8px;">
+                <input class="form-input" type="password" id="todoist-token-input" name="token" required value="${escapeHtml(saved.token)}" placeholder="API-Token aus Todoist → Einstellungen → Integrationen" autocomplete="off" />
+                <button type="button" class="btn btn-sm btn-secondary" data-action="load-todoist-projects" ${state.todoistLoading ? 'disabled' : ''}>
+                  ${state.todoistLoading ? 'Lädt…' : 'Projekte'}
+                </button>
+              </div>
+              <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">
+                Token findest du unter <a href="https://app.todoist.com/app/settings/integrations/developer" target="_blank" rel="noopener">Todoist Entwickler-Einstellungen</a>. Bleibt nur lokal auf diesem Gerät.
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Ziel-Projekt in Todoist</label>
+              <select class="form-input" name="projectId">
+                <option value="">Eingang (Standard)</option>
+                ${projectOptions
+                  .map(
+                    (p) =>
+                      `<option value="${escapeHtml(p.id)}" ${p.id === saved.projectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`
+                  )
+                  .join('')}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Fehlende Zutaten für ${currentServings} Portionen (${items.length})</label>
+              ${
+                items.length
+                  ? `<div style="max-height:220px;overflow-y:auto;border:1px solid var(--border-subtle);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;">
+                      ${items
+                        .map(
+                          (item) => `
+                        <label style="display:flex;align-items:center;gap:8px;font-size:0.9rem;cursor:pointer;">
+                          <input type="checkbox" name="todoistItem" value="${escapeHtml(item.label)}" ${item.selectedByDefault ? 'checked' : ''} />
+                          <span>${escapeHtml(item.label)}</span>
+                        </label>
+                      `
+                        )
+                        .join('')}
+                    </div>`
+                  : `<div style="font-size:0.86rem;color:var(--text-muted);">Dieses Rezept hat noch keine Zutaten.</div>`
+              }
+            </div>
+
+            ${state.todoistError ? `<div style="color:var(--danger,#c0392b);font-size:0.86rem;">${escapeHtml(state.todoistError)}</div>` : ''}
+          </div>
+          <div class="modal-footer" style="justify-content:space-between;">
+            <div>
+              ${
+                getTodoistConfig()
+                  ? `<button type="button" class="btn btn-ghost btn-danger-ghost" data-action="disconnect-todoist">Token löschen</button>`
+                  : ''
+              }
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn btn-secondary" data-action="close-modal">Abbrechen</button>
+              <button type="submit" class="btn btn-primary" ${state.todoistLoading || !items.length ? 'disabled' : ''}>
+                ${state.todoistLoading ? 'Sende…' : 'An Todoist senden'}
               </button>
             </div>
           </div>
@@ -1656,6 +1773,57 @@ document.addEventListener('click', async (e) => {
       state.modal = { type: 'github-sync' };
       render();
       break;
+    case 'open-todoist-modal': {
+      state.todoistError = '';
+      state.modal = { type: 'todoist' };
+      const saved = getTodoistConfig();
+      render();
+      if (saved?.token && state.todoistProjects.length === 0) {
+        state.todoistLoading = true;
+        render();
+        try {
+          state.todoistProjects = await fetchTodoistProjects(saved.token);
+        } catch (err) {
+          state.todoistError = err.message || 'Todoist-Projekte konnten nicht geladen werden.';
+        } finally {
+          state.todoistLoading = false;
+          render();
+        }
+      }
+      break;
+    }
+    case 'load-todoist-projects': {
+      const tokenInput = document.getElementById('todoist-token-input')?.value.trim() || getTodoistConfig()?.token || '';
+      if (!tokenInput) {
+        state.todoistError = 'Bitte zuerst den Todoist API-Token einfügen.';
+        render();
+        break;
+      }
+      state.todoistLoading = true;
+      state.todoistError = '';
+      render();
+      try {
+        const projects = await fetchTodoistProjects(tokenInput);
+        state.todoistProjects = projects;
+        const prev = getTodoistConfig() || {};
+        saveTodoistConfig({ token: tokenInput, projectId: prev.projectId || '', projectName: prev.projectName || '' });
+        showToast(`${projects.length} Todoist-Projekte geladen`);
+      } catch (err) {
+        state.todoistError = err.message || 'Todoist-Projekte konnten nicht geladen werden.';
+      } finally {
+        state.todoistLoading = false;
+        render();
+      }
+      break;
+    }
+    case 'disconnect-todoist':
+      clearTodoistConfig();
+      state.todoistProjects = [];
+      state.todoistError = '';
+      state.modal = null;
+      showToast('Todoist-Token entfernt');
+      render();
+      break;
     case 'disconnect-github':
       disconnectGitHubVault();
       state.vaultName = getActiveVaultName();
@@ -1736,6 +1904,46 @@ document.addEventListener('submit', async (e) => {
     await writeRecipeToVault(recipe);
     showToast('Rezept gespeichert');
     render();
+    return;
+  }
+
+  if (e.target.id === 'todoist-send-form') {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const token = String(fd.get('token') || '').trim();
+    const projectId = String(fd.get('projectId') || '').trim();
+    const items = fd.getAll('todoistItem').map((v) => String(v).trim()).filter(Boolean);
+    if (!token) return;
+    if (!items.length) {
+      state.todoistError = 'Bitte mindestens eine Zutat auswählen.';
+      render();
+      return;
+    }
+    const chosenProj = state.todoistProjects.find((p) => p.id === projectId);
+    const cfg = saveTodoistConfig({
+      token,
+      projectId,
+      projectName: chosenProj?.name || ''
+    });
+    const currentRecipe = getSelectedRecipe();
+    state.todoistLoading = true;
+    state.todoistError = '';
+    render();
+    try {
+      const { created, failed } = await sendIngredientsToTodoist(cfg, items, currentRecipe?.title || '');
+      state.modal = null;
+      const projLabel = chosenProj?.name ? ` (${chosenProj.name})` : '';
+      showToast(
+        failed > 0
+          ? `${created} Zutaten an Todoist${projLabel} gesendet, ${failed} fehlgeschlagen`
+          : `${created} Zutaten an Todoist${projLabel} gesendet`
+      );
+    } catch (err) {
+      state.todoistError = err.message || 'Senden an Todoist fehlgeschlagen.';
+    } finally {
+      state.todoistLoading = false;
+      render();
+    }
     return;
   }
 
