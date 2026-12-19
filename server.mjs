@@ -22,7 +22,8 @@ const DEFAULT_ICLOUD_RECIPE_DIR = path.join(
   'iCloud~md~obsidian',
   'Documents',
   'Zweites Gehirn',
-  '60 🍳 Kochen'
+  '60 🍳 Kochen',
+  'Rezepte'
 );
 
 function resolveObsidianDir() {
@@ -41,9 +42,25 @@ function resolveObsidianDir() {
   return null;
 }
 
+function resolveVaultRoot(recipeDir) {
+  if (!recipeDir) return null;
+  let curr = path.resolve(recipeDir);
+  for (let i = 0; i < 4; i++) {
+    try {
+      if (fsSync.statSync(path.join(curr, '.obsidian')).isDirectory()) return curr;
+    } catch {
+      // keep walking up
+    }
+    const parent = path.dirname(curr);
+    if (parent === curr) break;
+    curr = parent;
+  }
+  return path.dirname(recipeDir);
+}
+
 const OBSIDIAN_DIR = resolveObsidianDir();
 // Parent vault root (e.g. "Zweites Gehirn") for locating Obsidian attachment images
-const VAULT_ROOT = OBSIDIAN_DIR ? path.dirname(OBSIDIAN_DIR) : null;
+const VAULT_ROOT = resolveVaultRoot(OBSIDIAN_DIR);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -57,6 +74,8 @@ const MIME_TYPES = {
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',
   '.webp': 'image/webp',
+  '.jxl': 'image/jxl',
+  '.avif': 'image/avif',
   '.gif': 'image/gif',
   '.md': 'text/markdown; charset=utf-8',
   '.ico': 'image/x-icon'

@@ -37,12 +37,50 @@ function stripWikilinks(text) {
 
 function extractEmbeddedImage(body) {
   // Obsidian embed: ![[foto.jpg]] or ![[ordner/foto.png|400]]
-  const obsidianEmbed = body.match(/!\[\[([^\]|]+?\.(?:jpg|jpeg|png|webp|heic|gif))(?:\|[^\]]*)?\]\]/i);
+  const obsidianEmbed = body.match(/!\[\[([^\]|]+?\.(?:jpg|jpeg|png|webp|jxl|avif|heic|gif))(?:\|[^\]]*)?\]\]/i);
   if (obsidianEmbed) return obsidianEmbed[1].trim();
   // Standard markdown image: ![alt](path/to/img.jpg)
-  const mdImg = body.match(/!\[[^\]]*\]\(([^)]+\.(?:jpg|jpeg|png|webp|gif)[^)]*)\)/i);
+  const mdImg = body.match(/!\[[^\]]*\]\(([^)]+\.(?:jpg|jpeg|png|webp|jxl|avif|gif)[^)]*)\)/i);
   if (mdImg) return mdImg[1].trim();
   return '';
+}
+
+function extractStandaloneUrl(text) {
+  const mdLink = text.match(/\[(https?:\/\/[^\]]+)\]\((https?:\/\/[^)]+)\)/);
+  if (mdLink) return mdLink[2].trim();
+  const raw = text.match(/https?:\/\/[^\s)>]+/);
+  return raw ? raw[0].trim() : '';
+}
+
+function parseTableIngredientRow(line) {
+  if (!line.startsWith('|') || !line.endsWith('|')) return null;
+  const cells = line
+    .slice(1, -1)
+    .split('|')
+    .map((c) => c.trim());
+  // Skip markdown table separator rows like | --- | --- |
+  if (cells.every((c) => /^:?-+:?$/.test(c) || c === '')) return '';
+  // Skip header rows like | Menge | Zutat | Hinweis |
+  if (/^(menge|zutat|zutaten|anzahl|einheit)$/i.test(cells[0])) return '';
+  const nonEmpty = cells.filter(Boolean);
+  if (nonEmpty.length === 0) return '';
+  if (nonEmpty.length >= 3) {
+    return `${nonEmpty[0]} ${nonEmpty[1]} (${nonEmpty.slice(2).join(', ')})`;
+  }
+  return nonEmpty.join(' ');
+}
+
+function looksLikeIngredientLine(line) {
+  const clean = line.replace(/^[-*•]\s+(?:\[[ xX]\]\s+)?/, '').trim();
+  if (!clean) return false;
+  if (/^https?:\/\//i.test(clean) || /^\[https?:\/\//i.test(clean)) return false;
+  if (/^(?:ca\.?\s*)?\d+(?:[.,/–-]\d+)?\s*(?:g|kg|ml|l|el|tl|prise|prisen|bund|stück|stk|dose|dosen|becher|pck|päckchen|scheiben?|zehe|zehen|tasse|tassen|handvoll|messerspitze|msp|cm|%)\b/i.test(clean)) {
+    return true;
+  }
+  if (/^(?:ca\.?\s*)?\d+(?:[.,/–-]\d+)?\s+[A-ZÄÖÜa-zäöü]/.test(clean) && clean.length < 75) {
+    return true;
+  }
+  return false;
 }
 
 function extractInlineTags(body) {
@@ -122,9 +160,9 @@ export function parseObsidianRecipe(markdown, meta = {}) {
   let title = typeof (data.title || data.titel) === 'string' && String(data.title || data.titel).trim()
     ? String(data.title || data.titel).trim()
     : '';
-  const h1Match = body.match(/^#\s+(.+)$/m);
-  if (!title && h1Match) {
-    title = stripWikilinks(h1Match[1]);
+  const firstHeadingMatch = body.match(/^(#{1,2})\s+(.+)$/m);
+  if (!title && firstHeadingMatch && firstHeadingMatch[1] === '#') {
+    title = stripWikilinks(firstHeadingMatch[2]);
   }
   if (!title && meta.fileName) {
     title = meta.fileName.replace(/\.md$/i, '').replace(/[-_]+/g, ' ').trim();
@@ -134,6 +172,8 @@ export function parseObsidianRecipe(markdown, meta = {}) {
   const sections = { intro: [], ingredients: [], directions: [], notes: [] };
   let activeSection = 'intro';
 
+  let extractedSource = '';
+
   for (const rawLine of body.split('\n')) {
     const line = rawLine.trim();
     // Skip embedded image lines so they don't clutter ingredients or notes
@@ -141,16 +181,29 @@ export function parseObsidianRecipe(markdown, meta = {}) {
       continue;
     }
 
-    const headingMatch = line.match(/^#{2,3}\s+(.+)$/) || line.match(/^\*\*(Zutaten|Ingredients|Zubereitung|Anleitung|Schritte|Directions|Notizen|Tipps)\*\*:?$/i);
+    // Detect standalone URL lines as source metadata
+    if (/^(?:\[https?:\/\/[^\]]+\]\(https?:\/\/[^)]+\)|https?:\/\/\S+)$/.test(line)) {
+      if (!extractedSource) extractedSource = extractStandaloneUrl(line);
+      continue;
+    }
+
+    // Match markdown headings (#..###), bold headings (**Zutaten (...)**), emoji-prefixed bold headings, or standalone section labels
+    const mdHeadingMatch = line.match(/^#{1,3}\s+(.+)$/);
+    const boldHeadingMatch = line.match(/^[^\p{L}\p{N}]*\*\*([^*]+)\*\*:?$/u);
+    const plainSectionMatch = /^(Zutaten|Ingredients|Zubereitung|Anleitung|Schritte|Directions|Notizen|Tipps)\s*(?:\([^)]*\))?:?$/i.test(line)
+      ? [line, line]
+      : null;
+
+    const headingMatch = mdHeadingMatch || boldHeadingMatch || plainSectionMatch;
     if (headingMatch) {
-      const heading = headingMatch[1].toLowerCase();
-      if (/zutat|ingredient/.test(heading)) {
+      const heading = headingMatch[1].replace(/[^\p{L}\p{N}\s()–-]/gu, '').trim().toLowerCase();
+      if (/^(zutat|ingredient|einkaufsliste)/.test(heading)) {
         activeSection = 'ingredients';
         continue;
-      } else if (/zubereitung|anleitung|schritt|direction|instruction|method/.test(heading)) {
+      } else if (/^(zubereitung|anleitung|schritt|direction|instruction|method|cómo hacer|preparación)/.test(heading)) {
         activeSection = 'directions';
         continue;
-      } else if (/notiz|hinweis|tipp|note/.test(heading)) {
+      } else if (/^(notiz|hinweis|tipp|note|servier|variation)/.test(heading)) {
         activeSection = 'notes';
         continue;
       }
@@ -159,16 +212,66 @@ export function parseObsidianRecipe(markdown, meta = {}) {
         sections.ingredients.push(rawLine);
         continue;
       }
+      // Skip duplicate H1 title lines in intro
+      if (/^#\s+/.test(line) && activeSection === 'intro') continue;
     }
 
     if (/^#\s+/.test(line) && activeSection === 'intro') continue;
     sections[activeSection].push(rawLine);
   }
 
+  // Fallback for heading-less recipes (e.g. bullet list / quantity lines followed by prose paragraphs)
+  if (sections.ingredients.length === 0 && sections.directions.length === 0 && sections.intro.length > 0) {
+    let seenNonIngredientProse = false;
+    for (const rawLine of sections.intro) {
+      const line = rawLine.trim();
+      if (!line) {
+        if (seenNonIngredientProse) sections.directions.push('');
+        continue;
+      }
+      // Skip metadata lines like "**Portionen:** 4" or "**Für 6 Portionen**"
+      if (/^\*\*(?:für\s+\d|portionen|quelle|\d+\s*(?:–|-)?\s*\d*\s*portionen)/i.test(line) || /^>\s*/.test(line)) {
+        sections.notes.push(line.replace(/^>\s*/, ''));
+        continue;
+      }
+      if (/^\d+\s+portionen$/i.test(line) || /^für eine\s+/i.test(line)) {
+        sections.notes.push(line);
+        continue;
+      }
+      if (line.startsWith('|') && line.endsWith('|')) {
+        sections.ingredients.push(rawLine);
+        continue;
+      }
+      const isBullet = /^[-*•]\s+/.test(line);
+      if (!seenNonIngredientProse && (isBullet || looksLikeIngredientLine(line))) {
+        sections.ingredients.push(rawLine);
+      } else if (!seenNonIngredientProse && /^###\s+/.test(line)) {
+        sections.directions.push(rawLine);
+        seenNonIngredientProse = true;
+      } else {
+        seenNonIngredientProse = true;
+        sections.directions.push(rawLine);
+      }
+    }
+  } else if (sections.ingredients.length === 0 && sections.intro.length > 0) {
+    // Recipe had ## Zubereitung but ingredients were listed directly above it without a heading (e.g. Creme Brulee)
+    for (const rawLine of sections.intro) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      if ((line.startsWith('|') && line.endsWith('|')) || /^[-*•]\s+/.test(line) || looksLikeIngredientLine(line)) {
+        sections.ingredients.push(rawLine);
+      }
+    }
+  }
+
   const ingredients = sections.ingredients
     .map((l) => l.trim())
     .filter(Boolean)
     .map((l) => {
+      if (l.startsWith('|') && l.endsWith('|')) {
+        const parsedRow = parseTableIngredientRow(l);
+        return parsedRow ? stripWikilinks(parsedRow) : '';
+      }
       if (/^###\s+/.test(l)) return l;
       if (/^\*\*[^*]+\*\*:?$/.test(l)) return `### ${l.replace(/^\*\*|\*\*:?$/g, '').trim()}`;
       return stripWikilinks(l.replace(/^[-*•]\s+(?:\[[ xX]\]\s+)?/, '').trim());
@@ -239,7 +342,8 @@ export function parseObsidianRecipe(markdown, meta = {}) {
     servings: servingsNum || 4,
     rating,
     favorite: Boolean(data.favorite || data.favorit),
-    source: stripWikilinks(String(data.source || data.quelle || data.url || '').trim()),
+    source: stripWikilinks(String(data.source || data.quelle || data.url || extractedSource || '').trim()),
+    status: String(data.status || 'aktiv').trim(),
     image,
     ingredients,
     directions,
@@ -260,8 +364,15 @@ function yamlEscape(str) {
 export function serializeObsidianRecipe(recipe) {
   const lines = ['---'];
   lines.push(`title: ${yamlEscape(recipe.title)}`);
-  lines.push('categories:');
   const cats = recipe.categories?.length ? recipe.categories : ['Allgemein'];
+  const tagSet = new Set(['kochen', 'rezepte']);
+  for (const cat of cats) {
+    const slug = slugify(cat);
+    if (slug && slug !== 'allgemein' && slug !== 'rezept') tagSet.add(slug);
+  }
+  lines.push(`tags: [${Array.from(tagSet).join(', ')}]`);
+  lines.push(`status: ${yamlEscape(recipe.status || 'aktiv')}`);
+  lines.push('categories:');
   for (const cat of cats) {
     lines.push(`  - ${yamlEscape(cat)}`);
   }
@@ -271,12 +382,17 @@ export function serializeObsidianRecipe(recipe) {
   if (recipe.rating) lines.push(`rating: ${Number(recipe.rating)}`);
   if (recipe.favorite) lines.push('favorite: true');
   if (recipe.source) lines.push(`source: ${yamlEscape(recipe.source)}`);
-  if (recipe.image && !recipe.image.startsWith('/api/vault/asset')) {
-    lines.push(`image: ${yamlEscape(recipe.image)}`);
-  }
   lines.push('---', '');
 
   lines.push(`# ${recipe.title}`, '');
+  const imgRef = recipe.rawImage || (recipe.image && !recipe.image.startsWith('/api/vault/asset') ? recipe.image : '');
+  if (imgRef) {
+    if (/^https?:\/\//i.test(imgRef)) {
+      lines.push(`![${recipe.title}](${imgRef})`, '');
+    } else {
+      lines.push(`![[${imgRef}]]`, '');
+    }
+  }
   lines.push('## Zutaten');
   for (const ing of recipe.ingredients || []) {
     const trimmed = String(ing).trim();

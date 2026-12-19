@@ -1,5 +1,13 @@
 import { isNonRecipeNote, parseObsidianRecipe, serializeObsidianRecipe, slugify } from './markdown.js';
 import { SAMPLE_RECIPES_MD } from '../data/sampleRecipes.js';
+import {
+  clearGitHubConfig,
+  deleteRecipeFromGitHub,
+  fetchRecipesFromGitHub,
+  getGitHubConfig,
+  saveGitHubConfig,
+  saveRecipeToGitHub
+} from './githubSync.js';
 
 const RECIPES_STORAGE_KEY = 'rezepte_recipes_v1';
 const IDB_NAME = 'rezepte_vault_db';
@@ -9,6 +17,8 @@ const VAULT_HANDLE_KEY = 'obsidian_vault_dir';
 let activeDirHandle = null;
 let serverVaultConnected = false;
 let serverVaultName = null;
+let githubSyncConnected = false;
+let githubVaultName = null;
 
 function openHandleDb() {
   return new Promise((resolve, reject) => {
@@ -66,14 +76,49 @@ export function supportsFileSystemAccess() {
 }
 
 export function getActiveVaultName() {
-  if (serverVaultConnected && serverVaultName) return `${serverVaultName} (iCloud Live)`;
+  if (serverVaultConnected && serverVaultName) return `${serverVaultName} (iCloud)`;
+  if (githubSyncConnected && githubVaultName) return `${githubVaultName.split('/').pop()} (GitHub)`;
   return activeDirHandle ? activeDirHandle.name : null;
+}
+
+export function isGitHubConnected() {
+  return githubSyncConnected && Boolean(getGitHubConfig());
+}
+
+export function getSavedGitHubConfig() {
+  return getGitHubConfig();
 }
 
 export function disconnectVault() {
   activeDirHandle = null;
   serverVaultConnected = false;
   serverVaultName = null;
+  githubSyncConnected = false;
+  githubVaultName = null;
+}
+
+export function disconnectGitHubVault() {
+  clearGitHubConfig();
+  githubSyncConnected = false;
+  githubVaultName = null;
+}
+
+/**
+ * Verbindet die App mit einem privaten GitHub-Repo und lädt alle Rezepte (Zwei-Wege-Sync).
+ */
+export async function connectGitHubVault(configInput = null) {
+  const cfg = configInput ? saveGitHubConfig(configInput) : getGitHubConfig();
+  if (!cfg) return null;
+  const recipes = await fetchRecipesFromGitHub(cfg);
+  githubSyncConnected = true;
+  githubVaultName = `${cfg.owner}/${cfg.repo}`;
+  if (recipes.length > 0) {
+    saveLocalRecipes(recipes);
+  }
+  return {
+    vaultName: getActiveVaultName(),
+    recipes
+  };
 }
 
 /**
@@ -187,6 +232,15 @@ export async function writeRecipeToVault(recipe) {
       return false;
     }
   }
+  const ghCfg = getGitHubConfig();
+  if (githubSyncConnected && ghCfg) {
+    try {
+      return await saveRecipeToGitHub(ghCfg, recipe);
+    } catch (err) {
+      console.warn('Fehler beim GitHub-Sync (Speichern):', err);
+      return false;
+    }
+  }
   if (!activeDirHandle) return false;
   try {
     const fileName = recipe.fileName && /\.md$/i.test(recipe.fileName)
@@ -216,6 +270,15 @@ export async function deleteRecipeFromVault(recipe) {
       return false;
     }
   }
+  const ghCfg = getGitHubConfig();
+  if (githubSyncConnected && ghCfg) {
+    try {
+      return await deleteRecipeFromGitHub(ghCfg, recipe);
+    } catch (err) {
+      console.warn('Fehler beim GitHub-Sync (Löschen):', err);
+      return false;
+    }
+  }
   if (!activeDirHandle || !recipe.fileName) return false;
   try {
     await activeDirHandle.removeEntry(recipe.fileName);
@@ -226,7 +289,7 @@ export async function deleteRecipeFromVault(recipe) {
 }
 
 export async function syncAllRecipesToVault(recipes) {
-  if (!serverVaultConnected && !activeDirHandle) return 0;
+  if (!serverVaultConnected && !activeDirHandle && !isGitHubConnected()) return 0;
   let written = 0;
   for (const recipe of recipes) {
     const ok = await writeRecipeToVault(recipe);

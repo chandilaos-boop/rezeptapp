@@ -14,6 +14,10 @@ import {
   saveLocalRecipes,
   supportsFileSystemAccess,
   connectObsidianVault,
+  connectGitHubVault,
+  disconnectGitHubVault,
+  getSavedGitHubConfig,
+  isGitHubConnected,
   getSavedDirHandle,
   getActiveVaultName,
   disconnectVault,
@@ -82,6 +86,8 @@ const state = {
   timers: [],
   vaultName: getActiveVaultName(),
   savedVaultHandle: null,
+  githubSyncLoading: false,
+  githubSyncError: '',
   showNutritionBreakdown: false,
   showMarkdownPreview: false,
   modal: null,
@@ -192,16 +198,39 @@ function renderDeviceSwitcher(compact = false) {
   `;
 }
 
+function renderInlineMarkdown(text) {
+  let html = escapeHtml(text);
+  // Bold (**text** or __text__)
+  html = html.replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/__([^_]+?)__/g, '<strong>$1</strong>');
+  // Italic (*text*)
+  html = html.replace(/(^|[\s(])\*([^*\n]+?)\*(?=[\s.,;:!?)]|$)/g, '$1<em>$2</em>');
+  // Inline code (`text`)
+  html = html.replace(/`([^`]+?)`/g, '<code>$1</code>');
+  return html;
+}
+
 function renderStepWithTimers(text, stepIdx) {
   const segments = tokenizeStepTimers(text);
-  return segments
+  const timerHtmlMap = [];
+  const combined = segments
     .map((seg) => {
       if (seg.type === 'timer') {
-        return `<button class="inline-timer-chip" data-start-timer="${seg.seconds}" data-timer-label="Schritt ${stepIdx + 1}: ${escapeHtml(seg.label)}" title="Timer starten">${icons.timer(13)} ${escapeHtml(seg.label)}</button>`;
+        const idx = timerHtmlMap.length;
+        timerHtmlMap.push(
+          `<button class="inline-timer-chip" data-start-timer="${seg.seconds}" data-timer-label="Schritt ${stepIdx + 1}: ${escapeHtml(seg.label)}" title="Timer starten">${icons.timer(13)} ${escapeHtml(seg.label)}</button>`
+        );
+        return `@@TIMER${idx}@@`;
       }
-      return escapeHtml(seg.value);
+      return seg.value;
     })
     .join('');
+
+  let rendered = renderInlineMarkdown(combined);
+  timerHtmlMap.forEach((btnHtml, idx) => {
+    rendered = rendered.replace(`@@TIMER${idx}@@`, btnHtml);
+  });
+  return rendered;
 }
 
 function renderWakeLockPill(compact = false) {
@@ -243,7 +272,7 @@ function renderIngredientsListHtml(recipe, factor) {
           <span class="check-circle">${checked ? icons.check(12) : ''}</span>
           <span>
             ${qtyPart ? `<span class="ing-qty">${escapeHtml(qtyPart)}</span>` : ''}
-            <span>${escapeHtml(scaled.name)}</span>
+            <span>${renderInlineMarkdown(scaled.name)}</span>
           </span>
         </li>
       `;
@@ -433,9 +462,16 @@ function renderIPhoneApp(recipe) {
             <div class="vault-card-top">
               <div class="vault-status">
                 <span class="status-dot ${state.vaultName ? 'connected' : ''}"></span>
-                <span>${state.vaultName ? `Vault: ${escapeHtml(state.vaultName)}` : 'Obsidian Markdown'}</span>
+                <span>${state.vaultName ? escapeHtml(state.vaultName) : 'Obsidian / GitHub'}</span>
               </div>
-              <button class="btn btn-sm btn-secondary" data-action="import-md-files">${icons.upload(13)} .md laden</button>
+              <div style="display:flex;gap:6px;">
+                ${
+                  isGitHubConnected()
+                    ? `<button class="btn btn-sm btn-secondary" data-action="pull-github" ${state.githubSyncLoading ? 'disabled' : ''}>${state.githubSyncLoading ? 'Lädt…' : 'Sync'}</button>`
+                    : ''
+                }
+                <button class="btn btn-sm btn-secondary" data-action="open-github-sync">GitHub</button>
+              </div>
             </div>
           </div>
 
@@ -535,7 +571,7 @@ function renderIPhoneApp(recipe) {
       <div style="display:flex;flex-direction:column;gap:14px;">
         <section class="panel" style="padding:16px;">
           <div class="panel-header"><h2 class="panel-title" style="font-size:1.1rem;">Notizen &amp; Aktionen</h2></div>
-          <p class="notes-text" style="margin-bottom:14px;">${escapeHtml(recipe.notes || 'Keine Notizen hinterlegt.')}</p>
+          <p class="notes-text" style="margin-bottom:14px;">${renderInlineMarkdown(recipe.notes || 'Keine Notizen hinterlegt.')}</p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <button class="btn btn-secondary" data-action="open-editor-current">${icons.edit(14)} Bearbeiten</button>
             <button class="btn btn-secondary" data-action="export-md">${icons.download(14)} .md laden</button>
@@ -613,30 +649,36 @@ function renderSidebar() {
       <div class="vault-card-top">
         <div class="vault-status" title="${escapeHtml(state.vaultName)}">
           <span class="status-dot connected"></span>
-          <span>Vault: ${escapeHtml(state.vaultName)}</span>
+          <span>${escapeHtml(state.vaultName)}</span>
         </div>
         <button class="btn btn-sm btn-ghost" data-action="disconnect-vault">Trennen</button>
       </div>
       <div class="vault-buttons">
-        <button class="btn btn-sm btn-secondary" data-action="sync-vault">${icons.upload(14)} Alle in Vault speichern</button>
+        ${
+          isGitHubConnected()
+            ? `<button class="btn btn-sm btn-secondary" data-action="pull-github" ${state.githubSyncLoading ? 'disabled' : ''}>${state.githubSyncLoading ? 'Lädt…' : 'Von GitHub laden'}</button>`
+            : `<button class="btn btn-sm btn-secondary" data-action="sync-vault">${icons.upload(14)} Alle in Vault speichern</button>`
+        }
+        <button class="btn btn-sm btn-ghost" data-action="open-github-sync">GitHub-Sync</button>
       </div>
     `
     : `
       <div class="vault-card-top">
         <div class="vault-status">
           <span class="status-dot"></span>
-          <span>Obsidian Vault (Lokal)</span>
+          <span>Obsidian Vault / GitHub</span>
         </div>
       </div>
       <div class="vault-buttons">
+        <button class="btn btn-sm btn-secondary" data-action="open-github-sync">GitHub verbinden</button>
         ${
           supportsFileSystemAccess()
             ? `<button class="btn btn-sm btn-secondary" id="connect-vault-btn" data-action="connect-vault">${icons.folder(14)} ${
-                state.savedVaultHandle ? `„${escapeHtml(state.savedVaultHandle.name)}“ öffnen` : 'Ordner verbinden'
+                state.savedVaultHandle ? `„${escapeHtml(state.savedVaultHandle.name)}“ öffnen` : 'Ordner'
               }</button>`
             : ''
         }
-        <button class="btn btn-sm btn-secondary" data-action="import-md-files">${icons.upload(14)} .md laden</button>
+        <button class="btn btn-sm btn-secondary" data-action="import-md-files">${icons.upload(14)} .md</button>
       </div>
     `;
 
@@ -881,7 +923,7 @@ function renderRecipeDetail(recipe) {
                     : ''
                 }
               </div>
-              <p class="notes-text">${escapeHtml(recipe.notes || 'Keine Notizen hinterlegt.')}</p>
+              <p class="notes-text">${renderInlineMarkdown(recipe.notes || 'Keine Notizen hinterlegt.')}</p>
             </section>
           `
               : ''
@@ -1135,6 +1177,72 @@ function renderModal() {
             }
           </div>
         </div>
+      </div>
+    `;
+  }
+
+  if (state.modal.type === 'github-sync') {
+    const saved = getSavedGitHubConfig() || {
+      owner: 'chandilaos-boop',
+      repo: 'rezepte-vault',
+      branch: 'main',
+      basePath: '',
+      token: ''
+    };
+    return `
+      <div class="modal-backdrop" data-action="close-modal-backdrop">
+        <form class="modal-dialog" id="github-sync-form">
+          <div class="modal-header">
+            <h2 class="modal-title">GitHub Zwei-Wege-Sync</h2>
+            <button type="button" class="btn btn-icon btn-ghost" data-action="close-modal">${icons.close(18)}</button>
+          </div>
+          <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+            <p style="margin:0;color:var(--text-muted);font-size:0.88rem;line-height:1.45;">
+              Verbinde ein privates GitHub-Repo mit deinen Obsidian-Rezepten. Änderungen werden direkt gespeichert und offline auf diesem Gerät zwischengespeichert.
+            </p>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">GitHub-Nutzer</label>
+                <input class="form-input" name="owner" required value="${escapeHtml(saved.owner)}" placeholder="chandilaos-boop" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Privates Repo</label>
+                <input class="form-input" name="repo" required value="${escapeHtml(saved.repo)}" placeholder="rezepte-vault" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Branch</label>
+                <input class="form-input" name="branch" value="${escapeHtml(saved.branch || 'main')}" placeholder="main" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Unterordner (optional)</label>
+                <input class="form-input" name="basePath" value="${escapeHtml(saved.basePath || '')}" placeholder="leer = Repo-Root" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Fine-Grained Access Token (Contents: Read & Write)</label>
+              <input class="form-input" type="password" name="token" required value="${escapeHtml(saved.token)}" placeholder="github_pat_..." autocomplete="off" />
+              <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">Wird ausschließlich lokal im Browser dieses Geräts gespeichert.</div>
+            </div>
+            ${state.githubSyncError ? `<div style="color:var(--danger,#c0392b);font-size:0.86rem;">${escapeHtml(state.githubSyncError)}</div>` : ''}
+          </div>
+          <div class="modal-footer" style="justify-content:space-between;">
+            <div>
+              ${
+                getSavedGitHubConfig()
+                  ? `<button type="button" class="btn btn-ghost btn-danger-ghost" data-action="disconnect-github">Trennen</button>`
+                  : ''
+              }
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn btn-secondary" data-action="close-modal">Abbrechen</button>
+              <button type="submit" class="btn btn-primary" ${state.githubSyncLoading ? 'disabled' : ''}>
+                ${state.githubSyncLoading ? 'Verbinde…' : 'Verbinden & Laden'}
+              </button>
+            </div>
+          </div>
+        </form>
       </div>
     `;
   }
@@ -1543,6 +1651,42 @@ document.addEventListener('click', async (e) => {
       showToast('Vault getrennt');
       render();
       break;
+    case 'open-github-sync':
+      state.githubSyncError = '';
+      state.modal = { type: 'github-sync' };
+      render();
+      break;
+    case 'disconnect-github':
+      disconnectGitHubVault();
+      state.vaultName = getActiveVaultName();
+      state.modal = null;
+      showToast('GitHub-Sync getrennt');
+      render();
+      break;
+    case 'pull-github':
+      if (!state.githubSyncLoading) {
+        state.githubSyncLoading = true;
+        render();
+        try {
+          const res = await connectGitHubVault();
+          if (res) {
+            state.vaultName = res.vaultName;
+            if (res.recipes.length > 0) {
+              state.recipes = res.recipes;
+              if (!res.recipes.some((r) => r.id === state.selectedId)) {
+                state.selectedId = res.recipes[0].id;
+              }
+            }
+            showToast(`${res.recipes.length} Rezepte von GitHub synchronisiert`);
+          }
+        } catch (err) {
+          showToast(err.message || 'GitHub-Sync fehlgeschlagen (Offline-Stand aktiv)');
+        } finally {
+          state.githubSyncLoading = false;
+          render();
+        }
+      }
+      break;
     case 'sync-vault': {
       const count = await syncAllRecipesToVault(state.recipes);
       showToast(`${count} Rezepte im Obsidian-Ordner gespeichert`);
@@ -1565,6 +1709,9 @@ document.addEventListener('submit', async (e) => {
     const recipe = {
       id: existing?.id || `${slugify(title)}-${Date.now().toString(36).slice(-4)}`,
       fileName: existing?.fileName || `${slugify(title)}.md`,
+      relPath: existing?.relPath || existing?.fileName || `${slugify(title)}.md`,
+      githubSha: existing?.githubSha || null,
+      rawImage: state.editorImageDraft ? '' : existing?.rawImage || '',
       title,
       categories: String(fd.get('categories') || '').split(',').map((s) => s.trim()).filter(Boolean),
       servings: Math.max(1, Number(fd.get('servings')) || 4),
@@ -1589,6 +1736,38 @@ document.addEventListener('submit', async (e) => {
     await writeRecipeToVault(recipe);
     showToast('Rezept gespeichert');
     render();
+    return;
+  }
+
+  if (e.target.id === 'github-sync-form') {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const cfg = {
+      owner: String(fd.get('owner') || '').trim(),
+      repo: String(fd.get('repo') || '').trim(),
+      branch: String(fd.get('branch') || 'main').trim() || 'main',
+      basePath: String(fd.get('basePath') || '').trim(),
+      token: String(fd.get('token') || '').trim()
+    };
+    if (!cfg.owner || !cfg.repo || !cfg.token) return;
+    state.githubSyncLoading = true;
+    state.githubSyncError = '';
+    render();
+    try {
+      const res = await connectGitHubVault(cfg);
+      state.vaultName = res.vaultName;
+      if (res.recipes.length > 0) {
+        state.recipes = res.recipes;
+        state.selectedId = res.recipes[0].id;
+      }
+      state.modal = null;
+      showToast(`GitHub verbunden (${res.recipes.length} Rezepte geladen)`);
+    } catch (err) {
+      state.githubSyncError = err.message || 'Verbindung zu GitHub fehlgeschlagen.';
+    } finally {
+      state.githubSyncLoading = false;
+      render();
+    }
     return;
   }
 
@@ -1719,7 +1898,7 @@ timerManager.subscribe((timers) => {
   renderTimersOnly();
 });
 
-loadServerVaultRecipes().then((res) => {
+loadServerVaultRecipes().then(async (res) => {
   if (res) {
     state.vaultName = res.vaultName;
     if (res.recipes.length > 0) {
@@ -1727,6 +1906,22 @@ loadServerVaultRecipes().then((res) => {
       state.selectedId = res.recipes[0].id;
     }
     render();
+    return;
+  }
+  if (getSavedGitHubConfig()) {
+    try {
+      const ghRes = await connectGitHubVault();
+      if (ghRes) {
+        state.vaultName = ghRes.vaultName;
+        if (ghRes.recipes.length > 0) {
+          state.recipes = ghRes.recipes;
+          state.selectedId = ghRes.recipes[0].id;
+        }
+        render();
+      }
+    } catch {
+      // Offline: cached recipes from localStorage stay active
+    }
   }
 });
 

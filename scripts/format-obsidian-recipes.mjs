@@ -26,7 +26,8 @@ const DEFAULT_DIR = path.join(
   'iCloud~md~obsidian',
   'Documents',
   'Zweites Gehirn',
-  '60 🍳 Kochen'
+  '60 🍳 Kochen',
+  'Rezepte'
 );
 
 const args = process.argv.slice(2);

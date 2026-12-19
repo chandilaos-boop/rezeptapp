@@ -2,6 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { isNonRecipeNote, parseObsidianRecipe, serializeObsidianRecipe } from '../src/lib/markdown.js';
+import {
+  encodeUtf8Base64,
+  decodeUtf8Base64,
+  fetchRecipesFromGitHub,
+  saveRecipeToGitHub,
+  deleteRecipeFromGitHub
+} from '../src/lib/githubSync.js';
 import { parseIngredientLine, scaleIngredient } from '../src/lib/scaling.js';
 import { calculateRecipeNutrition } from '../src/lib/nutrition.js';
 import { tokenizeStepTimers, formatTimerSeconds } from '../src/lib/timers.js';
@@ -131,4 +138,76 @@ kochzeit: 20 Min.
   assert.equal(parsed.ingredients[0], '250 g Spaghetti');
   assert.equal(parsed.ingredients[2], '80 g Parmigiano-Reggiano');
 });
+
+test('GitHub two-way sync: UTF-8 base64, fetch with WebP image, save & delete', async () => {
+  const sampleMd = `---
+title: Kürbissuppe 🎃
+tags: [kochen, rezepte, suppe]
+servings: 4
+---
+
+# Kürbissuppe 🎃
+
+![[Bilder/kuerbissuppe.webp]]
+
+## Zutaten
+- 800 g Hokkaido-Kürbis
+- 1 Zwiebel
+
+## Zubereitung
+1. Kürbis würfeln und 20 Minuten kochen.
+`;
+
+  assert.equal(decodeUtf8Base64(encodeUtf8Base64(sampleMd)), sampleMd);
+
+  const calls = [];
+  const mockFetch = async (url, opts = {}) => {
+    calls.push({ url, method: opts.method || 'GET', body: opts.body ? JSON.parse(opts.body) : null });
+    if (url.includes('/git/trees/')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          tree: [
+            { path: 'Kürbissuppe.md', type: 'blob', sha: 'sha-md-1' },
+            { path: 'Bilder/kuerbissuppe.webp', type: 'blob', sha: 'sha-img-1' },
+            { path: '_backup_rezepte/alt.md', type: 'blob', sha: 'sha-skip' }
+          ]
+        })
+      };
+    }
+    if (url.endsWith('/git/blobs/sha-md-1')) {
+      return { ok: true, status: 200, json: async () => ({ content: encodeUtf8Base64(sampleMd) }) };
+    }
+    if (url.endsWith('/git/blobs/sha-img-1')) {
+      return { ok: true, status: 200, json: async () => ({ content: 'UklGRg==' }) };
+    }
+    if (opts.method === 'PUT') {
+      return { ok: true, status: 200, json: async () => ({ content: { sha: 'sha-md-2' } }) };
+    }
+    if (opts.method === 'DELETE') {
+      return { ok: true, status: 200, json: async () => ({}) };
+    }
+    return { ok: false, status: 404, text: async () => 'Not found' };
+  };
+
+  const cfg = { owner: 'chandilaos-boop', repo: 'rezepte-vault', branch: 'main', basePath: '', token: 'ghp_test' };
+  const recipes = await fetchRecipesFromGitHub(cfg, mockFetch);
+  assert.equal(recipes.length, 1);
+  assert.equal(recipes[0].title, 'Kürbissuppe 🎃');
+  assert.equal(recipes[0].rawImage, 'Bilder/kuerbissuppe.webp');
+  assert.equal(recipes[0].image, 'data:image/webp;base64,UklGRg==');
+
+  recipes[0].servings = 6;
+  const saved = await saveRecipeToGitHub(cfg, recipes[0], mockFetch);
+  assert.equal(saved, true);
+  assert.equal(recipes[0].githubSha, 'sha-md-2');
+  const putCall = calls.find((c) => c.method === 'PUT');
+  assert.ok(decodeUtf8Base64(putCall.body.content).includes('![[Bilder/kuerbissuppe.webp]]'));
+  assert.ok(decodeUtf8Base64(putCall.body.content).includes('servings: 6'));
+
+  const deleted = await deleteRecipeFromGitHub(cfg, recipes[0], mockFetch);
+  assert.equal(deleted, true);
+});
+
 

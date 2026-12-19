@@ -310,15 +310,15 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 600;
   min-width: 0;
+  line-height: 1.3;
 }
 
 .vault-status span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .status-dot {
