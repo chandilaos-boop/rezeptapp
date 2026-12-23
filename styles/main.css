@@ -514,12 +514,14 @@ a:hover {
 }
 
 .topbar {
-  height: var(--topbar-height);
-  padding: 0 24px;
+  min-height: var(--topbar-height);
+  height: auto;
+  padding: 8px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   background: rgba(250, 248, 244, 0.92);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-subtle);
@@ -531,7 +533,9 @@ a:hover {
 .topbar-left, .topbar-right {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
 }
 
 .wakelock-pill {
@@ -1475,6 +1479,12 @@ a:hover {
   text-align: center;
   padding: 56px 20px;
   color: var(--ink-muted);
+}
+
+@media (max-width: 1180px) {
+  :root { --sidebar-width: 268px; }
+  .topbar { padding: 8px 14px; gap: 6px 8px; }
+  .device-seg-btn { padding: 5px 8px; }
 }
 
 @media (max-width: 1024px) {

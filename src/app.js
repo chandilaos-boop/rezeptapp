@@ -182,12 +182,12 @@ function getFilteredRecipes() {
 }
 
 function renderDeviceSwitcher(compact = false) {
-  const autoHint = state.detectedDevice === 'iphone' ? 'iPhone' : state.detectedDevice === 'ipad' ? 'iPad' : 'Desktop';
+  const autoHint = state.detectedDevice === 'iphone' ? 'iPhone' : state.detectedDevice === 'ipad' ? 'iPad' : 'Mac';
   const items = [
     { id: 'auto', label: compact ? 'Auto' : `Auto (${autoHint})`, icon: '' },
     { id: 'iphone', label: 'iPhone', icon: icons.smartphone(13) },
     { id: 'ipad', label: 'iPad', icon: icons.tablet(13) },
-    { id: 'desktop', label: 'Desktop', icon: icons.monitor(13) }
+    { id: 'desktop', label: 'Mac', icon: icons.monitor(13) }
   ];
   return `
     <div class="device-segmented" role="group" aria-label="Geräteansicht wählen">
@@ -772,6 +772,7 @@ function renderSidebar() {
 }
 
 function renderTopbar(recipe, showSwitcher) {
+  const compact = getEffectiveDevice() === 'ipad' || window.innerWidth < 1200;
   return `
     <header class="topbar">
       <div class="topbar-left">
@@ -780,10 +781,10 @@ function renderTopbar(recipe, showSwitcher) {
             ? `<button class="btn btn-secondary" id="exit-cook-mode-btn" data-action="toggle-cook-mode">${icons.arrowLeft(15)} Kochmodus beenden</button>`
             : `<button class="btn btn-ghost btn-sm" id="nutrition-db-btn" data-action="open-nutrition-modal">${icons.database(15)} Nährwert-DB</button>`
         }
-        ${showSwitcher ? renderDeviceSwitcher(false) : ''}
+        ${showSwitcher ? renderDeviceSwitcher(compact) : ''}
       </div>
       <div class="topbar-right">
-        ${renderWakeLockPill(false)}
+        ${renderWakeLockPill(compact)}
         ${
           recipe && !state.cookMode
             ? `<button class="btn btn-sage" id="enter-cook-mode-btn" data-action="toggle-cook-mode">${icons.chef(15)} Kochmodus</button>`

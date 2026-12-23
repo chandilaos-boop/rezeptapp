@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rezepte-v6';
+const CACHE_NAME = 'rezepte-v8';
 const ASSETS = [
   './',
   './index.html',
