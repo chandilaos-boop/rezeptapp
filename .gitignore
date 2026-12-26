@@ -2,3 +2,9 @@
 node_modules/
 *.log
 .env
+Apple/Packages/RezepteCore/.build/
+Apple/Packages/RezepteCore/.swiftpm/
+Apple/*.xcodeproj/xcuserdata/
+Apple/*.xcodeproj/project.xcworkspace/xcuserdata/
+DerivedData/
+

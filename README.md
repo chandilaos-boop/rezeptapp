@@ -43,3 +43,18 @@ npm run format-vault -- --apply
 ```bash
 npm test
 ```
+
+## Native Apple-Apps (macOS, iOS & iPadOS)
+
+Die native SwiftUI-Multiplatform-App liegt getrennt im Ordner [`Apple/`](Apple/README.md) und teilt Datenmodell, Obsidian-Markdown-Format, Nährwertdatenbank und Sync-Schnittstellen mit der Web-App.
+
+```bash
+# Core-Unit-Tests
+swift test --package-path Apple/Packages/RezepteCore
+
+# macOS-App bauen (ohne Signing-Zertifikat)
+xcodebuild -project Apple/Rezepte.xcodeproj -scheme Rezepte -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
+
+# iOS-/iPadOS-Simulator bauen (ohne Signing-Zertifikat)
+xcodebuild -project Apple/Rezepte.xcodeproj -scheme Rezepte -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+```
