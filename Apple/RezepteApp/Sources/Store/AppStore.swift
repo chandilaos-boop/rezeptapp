@@ -416,6 +416,14 @@ final class AppStore {
             Task { await refreshFromActiveBackend(silent: true) }
             return
         }
+        #if os(macOS)
+        if !persistence.hasUserDisconnectedSync,
+           let defaultFolder = persistence.defaultMacOSObsidianFolderURL() {
+            activeBackend = .obsidianFolder(defaultFolder)
+            vaultName = "\(defaultFolder.lastPathComponent) (Obsidian)"
+            Task { await refreshFromActiveBackend(silent: true) }
+        }
+        #endif
     }
 
     func connectObsidianFolder(_ url: URL) {
@@ -493,6 +501,7 @@ final class AppStore {
         persistence.clearObsidianFolderBookmark()
         persistence.clearLocalServerConfig()
         persistence.clearGitHubConfig()
+        persistence.setUserDisconnectedSync(true)
         activeBackend = .localOnly
         vaultName = nil
         syncError = nil

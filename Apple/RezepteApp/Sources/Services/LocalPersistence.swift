@@ -25,6 +25,8 @@ struct LocalPersistence {
         static let localServerURL = "rezepte.localServer.url"
         static let vaultBookmark = "rezepte.obsidian.folderBookmark"
         static let vaultFolderName = "rezepte.obsidian.folderName"
+        static let vaultFolderPath = "rezepte.obsidian.folderPath"
+        static let userDisconnectedSync = "rezepte.sync.userDisconnected"
     }
 
     var appSupportDirectory: URL {
@@ -106,6 +108,7 @@ struct LocalPersistence {
         defaults.set(config.repo, forKey: Keys.githubRepo)
         defaults.set(config.branch, forKey: Keys.githubBranch)
         defaults.set(config.basePath, forKey: Keys.githubBasePath)
+        defaults.set(false, forKey: Keys.userDisconnectedSync)
         KeychainStore.save(secret: config.token, account: Keys.githubTokenAccount)
     }
 
@@ -157,6 +160,7 @@ struct LocalPersistence {
 
     func saveLocalServerConfig(_ config: LocalServerConfig) {
         UserDefaults.standard.set(config.baseURLString, forKey: Keys.localServerURL)
+        UserDefaults.standard.set(false, forKey: Keys.userDisconnectedSync)
     }
 
     func clearLocalServerConfig() {
@@ -165,11 +169,22 @@ struct LocalPersistence {
 
     // MARK: - Obsidian Folder Bookmark
 
+    var hasUserDisconnectedSync: Bool {
+        UserDefaults.standard.bool(forKey: Keys.userDisconnectedSync)
+    }
+
+    func setUserDisconnectedSync(_ disconnected: Bool) {
+        UserDefaults.standard.set(disconnected, forKey: Keys.userDisconnectedSync)
+    }
+
     func saveObsidianFolderURL(_ url: URL) {
         let defaults = UserDefaults.standard
         defaults.set(url.lastPathComponent, forKey: Keys.vaultFolderName)
+        defaults.set(url.standardizedFileURL.path, forKey: Keys.vaultFolderPath)
+        defaults.set(false, forKey: Keys.userDisconnectedSync)
         #if os(macOS)
-        if let bookmark = try? url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil) {
+        if let bookmark = (try? url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil))
+            ?? (try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)) {
             defaults.set(bookmark, forKey: Keys.vaultBookmark)
         }
         #else
@@ -180,21 +195,49 @@ struct LocalPersistence {
     }
 
     func resolveObsidianFolderURL() -> URL? {
-        guard let data = UserDefaults.standard.data(forKey: Keys.vaultBookmark) else { return nil }
-        var isStale = false
-        #if os(macOS)
-        let url = try? URL(resolvingBookmarkData: data, options: [.withSecurityScope], relativeTo: nil, bookmarkDataIsStale: &isStale)
-        #else
-        let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &isStale)
-        #endif
-        if let url, isStale {
-            saveObsidianFolderURL(url)
+        let defaults = UserDefaults.standard
+        if let data = defaults.data(forKey: Keys.vaultBookmark) {
+            var isStale = false
+            #if os(macOS)
+            let url = (try? URL(resolvingBookmarkData: data, options: [.withSecurityScope], relativeTo: nil, bookmarkDataIsStale: &isStale))
+                ?? (try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &isStale))
+            #else
+            let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &isStale)
+            #endif
+            if let url {
+                if isStale {
+                    saveObsidianFolderURL(url)
+                }
+                return url
+            }
         }
-        return url
+        #if os(macOS)
+        if let savedPath = defaults.string(forKey: Keys.vaultFolderPath), !savedPath.isEmpty {
+            var isDir: ObjCBool = false
+            if fm.fileExists(atPath: savedPath, isDirectory: &isDir), isDir.boolValue {
+                return URL(fileURLWithPath: savedPath, isDirectory: true)
+            }
+        }
+        #endif
+        return nil
     }
 
+    #if os(macOS)
+    func defaultMacOSObsidianFolderURL() -> URL? {
+        let candidate = fm.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Mobile Documents/iCloud~md~obsidian/Documents/Zweites Gehirn/60 🍳 Kochen/Rezepte", isDirectory: true)
+        var isDir: ObjCBool = false
+        if fm.fileExists(atPath: candidate.path, isDirectory: &isDir), isDir.boolValue {
+            return candidate
+        }
+        return nil
+    }
+    #endif
+
     func clearObsidianFolderBookmark() {
-        UserDefaults.standard.removeObject(forKey: Keys.vaultBookmark)
-        UserDefaults.standard.removeObject(forKey: Keys.vaultFolderName)
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: Keys.vaultBookmark)
+        defaults.removeObject(forKey: Keys.vaultFolderName)
+        defaults.removeObject(forKey: Keys.vaultFolderPath)
     }
 }
